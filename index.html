@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#0a231c" />
+<title>سبحة إلكترونية</title>
+<link rel="icon" type="image/png" href="icon-192.png" />
+<link rel="apple-touch-icon" href="icon-192.png" />
+<link rel="manifest" href="manifest.webmanifest" />
+<meta name="application-name" content="سبحة" />
+<meta name="apple-mobile-web-app-title" content="سبحة" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<style>
+  :root {
+    --bg: #0a231c;
+    --card: #123a30;
+    --line: #285a4d;
+    --text: #f3ecd8;
+    --muted: #a3bdb2;
+    --accent: #d4af6a;
+    --accent-soft: #e8cd92;
+    --danger: #f0897a;
+    --on-accent: #0a231c;
+    --press: #071a15;
+    --done: #24493a;
+  }
+  :root[data-theme="navy"] {
+    --bg: #0f172a; --card: #1e293b; --line: #334155; --text: #f1f5f9; --muted: #94a3b8;
+    --accent: #10b981; --accent-soft: #34d399; --danger: #f87171;
+    --on-accent: #0f172a; --press: #0b1220; --done: #064e3b;
+  }
+  :root[data-theme="violet"] {
+    --bg: #1a1330; --card: #2a1f4a; --line: #4a3d78; --text: #f1ecff; --muted: #b8acd9;
+    --accent: #a78bfa; --accent-soft: #c4b5fd; --danger: #fb7185;
+    --on-accent: #1a1330; --press: #120d24; --done: #3b2d6b;
+  }
+  :root[data-theme="blue"] {
+    --bg: #10243a; --card: #173653; --line: #2e5b7c; --text: #edf7ff; --muted: #a9c7dc;
+    --accent: #58b9e8; --accent-soft: #9cddf7; --danger: #ff8b8b;
+    --on-accent: #082238; --press: #0b1b2c; --done: #205273;
+  }
+  :root[data-theme="light"] {
+    --bg: #e6efea; --card: #ffffff; --line: #c3d5cc; --text: #12302a; --muted: #4f6b61;
+    --accent: #0f6b52; --accent-soft: #0f6b52; --danger: #b42318;
+    --on-accent: #ffffff; --press: #d3e2d9; --done: #cfe8dc;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body::before {
+    content: ""; position: fixed; inset: 0; pointer-events: none; opacity: .09;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='80'%3E%3Cg fill='none' stroke='%23d4af6a' stroke-width='1.2'%3E%3Crect x='20' y='20' width='40' height='40'/%3E%3Crect x='20' y='20' width='40' height='40' transform='rotate(45 40 40)'/%3E%3Ccircle cx='40' cy='40' r='7'/%3E%3C/g%3E%3C/svg%3E");
+  }
+  :root { --serif: "Amiri", "Noto Naskh Arabic", "Scheherazade New", "Traditional Arabic", "Simplified Arabic", serif; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: "Segoe UI", Tahoma, "Noto Naskh Arabic", sans-serif;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    min-height: 100vh;
+    min-height: 100dvh;
+    padding: max(20px, env(safe-area-inset-top)) 16px max(20px, env(safe-area-inset-bottom));
+  }
+  button { font-family: inherit; touch-action: manipulation; }
+  button:focus-visible { outline: 3px solid var(--accent-soft); outline-offset: 3px; }
+
+  .card {
+    background: var(--card);
+    width: 100%;
+    max-width: 480px;
+    margin: auto 0;
+    border-radius: 24px;
+    padding: 22px 18px 18px;
+    box-shadow: 0 14px 40px rgba(0, 0, 0, .55);
+    text-align: center;
+    position: relative;
+    border: 1px solid var(--line);
+  }
+  .card::before {
+    content: ""; position: absolute; inset: 7px; border-radius: 18px; pointer-events: none;
+    border: 1px solid var(--accent); opacity: .35;
+  }
+  .divider { display: flex; align-items: center; gap: 10px; color: var(--accent); margin: 0 auto 10px; max-width: 280px; font-size: 14px; }
+  .divider::before, .divider::after { content: ""; flex: 1; height: 1px; background: linear-gradient(90deg, transparent, var(--accent), transparent); }
+  h1 { margin: 0 0 8px; font-size: 26px; font-family: var(--serif); letter-spacing: .3px; display: flex; align-items: center; justify-content: center; gap: 10px; }
+  .logo { width: 44px; height: 44px; border-radius: 11px; }
+
+  /* اختيار الذكر */
+  .chips {
+    display: flex; gap: 8px;
+    overflow-x: auto;
+    padding: 2px 2px 10px;
+    scrollbar-width: thin;
+  }
+  .chip {
+    flex: 0 0 auto;
+    background: transparent;
+    color: var(--muted);
+    border: 1.5px solid var(--line);
+    border-radius: 999px;
+    padding: 9px 16px;
+    font-size: 15px;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .chip { font-family: var(--serif); font-size: 16px; }
+  .chip { transition: color .2s ease, background .2s ease, border-color .2s ease, transform .2s ease; }
+  .chip:hover { border-color: var(--accent-soft); color: var(--text); transform: translateY(-1px); }
+  .chip[aria-selected="true"] {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--on-accent);
+    font-weight: bold;
+  }
+
+  /* نص الذكر */
+  #zekr {
+    min-height: 92px;
+    margin: 10px 0 6px;
+    display: flex; align-items: center; justify-content: center;
+    font-family: var(--serif); font-size: 34px; line-height: 1.9;
+    color: var(--accent-soft);
+    text-shadow: 0 0 18px color-mix(in srgb, var(--accent) 35%, transparent);
+  }
+  #zekr.long { font-size: 20px; line-height: 2.1; }
+
+  /* زر العد الكبير */
+  .ring-wrap { position: relative; width: min(72vw, 260px); aspect-ratio: 1; margin: 6px auto 8px; }
+  .ring-wrap svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+  .bead { fill: var(--line); stroke: var(--card); stroke-width: .6; transition: fill .2s ease; }
+  .bead.on { fill: var(--accent); filter: drop-shadow(0 0 1.6px var(--accent)); }
+  .bead.cur { fill: var(--accent-soft); }
+  .flash .bead.on { animation: flash .7s ease; }
+  @keyframes flash { 0%,100% { filter: drop-shadow(0 0 1.6px var(--accent)); } 50% { filter: drop-shadow(0 0 6px var(--accent-soft)) brightness(1.4); } }
+  #tap {
+    position: absolute; inset: 21px;
+    border-radius: 50%;
+    border: none;
+    background: var(--bg);
+    background: radial-gradient(circle at 50% 35%, color-mix(in srgb, var(--card) 70%, var(--bg)), var(--bg) 75%);
+    box-shadow: inset 0 0 0 1px var(--line), inset 0 6px 18px rgba(0,0,0,.25);
+    color: var(--text);
+    cursor: pointer;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    transition: transform .08s ease, background-color .2s ease;
+    user-select: none; -webkit-user-select: none;
+  }
+  #tap:active { transform: scale(.96); background: var(--press); }
+  #tap.done { background: var(--done); }
+  #num { font-size: 64px; font-weight: bold; line-height: 1; font-variant-numeric: tabular-nums; }
+  #of { margin-top: 6px; font-size: 15px; color: var(--muted); }
+
+  #msg { min-height: 24px; font-size: 16px; color: var(--accent-soft); margin: 0 0 10px; }
+
+  /* الهدف */
+  .row-label { font-size: 14px; color: var(--muted); margin: 4px 0 8px; }
+  .targets { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+  .tgt {
+    background: transparent; color: var(--text);
+    border: 1.5px solid var(--line); border-radius: 10px;
+    padding: 8px 14px; font-size: 15px; cursor: pointer; min-width: 52px;
+  }
+  .tgt[aria-pressed="true"] { border-color: var(--accent); color: var(--accent-soft); font-weight: bold; }
+
+  /* إحصائيات */
+  .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 16px 0 12px; }
+  .stat { background: var(--bg); border-radius: 12px; padding: 10px; border-top: 2px solid var(--accent); }
+  .stat b { display: block; font-size: 22px; color: var(--text); font-variant-numeric: tabular-nums; }
+  .stat span { font-size: 13px; color: var(--muted); }
+
+  /* أدوات */
+  .tools { display: flex; gap: 8px; }
+  .tool {
+    flex: 1; background: var(--bg); color: var(--text);
+    border: 1.5px solid var(--line); border-radius: 10px;
+    padding: 11px 6px; font-size: 14px; cursor: pointer;
+  }
+  .tool:hover { border-color: var(--muted); }
+  .tool.danger { color: var(--danger); }
+  .tool[aria-pressed="false"] { opacity: .55; }
+  .swatches { display: flex; gap: 14px; justify-content: center; }
+  .sw {
+    width: 38px; height: 38px; border-radius: 50%; cursor: pointer;
+    border: 2px solid var(--line); padding: 0;
+  }
+  .sw[aria-pressed="true"] { border-color: var(--text); box-shadow: 0 0 0 3px var(--card), 0 0 0 5px var(--text); }
+  .nojs {
+    background: var(--bg); border: 1.5px solid var(--accent); border-radius: 12px;
+    padding: 12px 14px; margin: 0 0 14px; font-size: 15px; line-height: 1.8; color: var(--text);
+  }
+  .hint { margin: 12px 0 0; font-size: 12.5px; color: var(--muted); }
+
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+  @media (max-height: 700px) { #zekr { min-height: 64px; font-size: 24px; } }
+
+  /* ===== PWA: لمس وتجاوب ===== */
+  [hidden] { display: none !important; }
+  html { overscroll-behavior-y: contain; }
+  button { -webkit-touch-callout: none; }
+  .chip { min-height: 44px; }
+  .tgt { min-height: 44px; min-width: 56px; }
+  .tool { min-height: 48px; }
+  .sw { width: 44px; height: 44px; }
+  .swatches { gap: 12px; }
+  .install { width: 100%; margin-top: 14px; background: var(--accent); color: var(--on-accent); border-color: var(--accent); font-weight: bold; font-size: 16px; }
+  .install:hover { border-color: var(--accent-soft); }
+  @media (min-width: 900px) {
+    .card { max-width: 900px; display: grid; grid-template-columns: 1fr 1fr; column-gap: 34px; align-content: start; padding: 24px 30px 20px; }
+    .card > h1, .card > .divider, .card > .nojs, .card > .chips, .card > #zekr { grid-column: 1 / -1; }
+    #zekr { font-size: 36px; min-height: 64px; margin: 2px 0 8px; }
+    .ring-wrap { grid-column: 1; grid-row: 5 / span 10; align-self: center; justify-self: center; width: min(100%, 400px); margin: 0; }
+    #num { font-size: 76px; }
+    .card > :not(h1):not(.divider):not(.nojs):not(.chips):not(#zekr):not(.ring-wrap) { grid-column: 2; }
+    h1 { margin-bottom: 4px; }
+  }
+</style>
+</head>
+<body>
+<main class="card">
+  <h1><img class="logo" alt="" src="icon-192.png" /> سبحة الذكر</h1>
+
+  <div class="divider"><span>✦</span></div>
+
+  <div class="nojs" id="nojs">
+    ⚠️ لو الأذكار والأزرار ما ظهرتش، فالملف مفتوح داخل عارض بسيط (مثل ماسنجر أو الواتس).<br>
+    اضغط على ⋮ أو أيقونة المشاركة واختر <b>«فتح في المتصفح»</b>، أو افتح الملف من تطبيق الملفات بمتصفح مثل Chrome.
+  </div>
+
+  <div class="chips" id="chips" role="tablist" aria-label="اختر الذكر"></div>
+
+  <div id="zekr" aria-live="polite"></div>
+
+  <div class="ring-wrap" id="ringWrap">
+    <svg viewBox="0 0 120 120" id="beads" aria-hidden="true"></svg>
+    <button id="tap" aria-label="اضغط للتسبيح">
+      <span id="num">0</span>
+      <span id="of"></span>
+    </button>
+  </div>
+  <p id="msg" aria-live="polite"></p>
+
+  <div class="row-label">الهدف في كل دورة</div>
+  <div class="targets" id="targets"></div>
+
+  <div class="stats">
+    <div class="stat"><b id="rounds">0</b><span>دورات مكتملة</span></div>
+    <div class="stat"><b id="total">0</b><span>إجمالي كل الأذكار</span></div>
+  </div>
+
+  <div class="tools">
+    <button class="tool" id="undo">↩ تراجع</button>
+    <button class="tool danger" id="resetOne">تصفير هذا الذكر</button>
+    <button class="tool danger" id="resetAll">تصفير الكل</button>
+    <button class="tool" id="vib" aria-pressed="true">📳 اهتزاز</button>
+  </div>
+  <div class="row-label" style="margin-top:16px">لون التطبيق</div>
+  <div class="swatches" id="swatches"></div>
+  <button class="tool install" id="install" hidden>⬇ تثبيت التطبيق على جهازك</button>
+  <p class="hint" id="iosHint" hidden>على الآيفون: اضغط زر المشاركة ثم «إضافة إلى الشاشة الرئيسية».</p>
+  <p class="hint">من الكيبورد: المسافة أو Enter للعد · Backspace للتراجع · الأسهم لتغيير الذكر</p>
+</main>
+
+<script>
+  $nojsHide();
+  function $nojsHide() { var n = document.getElementById("nojs"); if (n) n.style.display = "none"; }
+
+  const AZKAR = [
+    { id: "tasbih",  chip: "سبحان الله", text: "سُبْحَانَ اللهِ" },
+    { id: "tahmid",  chip: "الحمد لله", text: "الْحَمْدُ لِلَّهِ" },
+    { id: "tahlil",  chip: "لا إله إلا الله", text: "لَا إِلَهَ إِلَّا اللهُ" },
+    { id: "takbir",  chip: "الله أكبر", text: "اللهُ أَكْبَرُ" },
+    { id: "hawqala", chip: "لا حول ولا قوة إلا بالله", text: "لَا حَوْلَ وَلَا قُوَّةَ إِلَّا بِاللهِ" },
+    { id: "salat", chip: "الصلاة على النبي", long: true,
+      text: "اللَّهُمَّ صَلِّ عَلَى مُحَمَّدٍ وَعَلَى آلِ مُحَمَّدٍ، كَمَا صَلَّيْتَ عَلَى إِبْرَاهِيمَ وَعَلَى آلِ إِبْرَاهِيمَ، إِنَّكَ حَمِيدٌ مَجِيدٌ، اللَّهُمَّ بَارِكْ عَلَى مُحَمَّدٍ وَعَلَى آلِ مُحَمَّدٍ، كَمَا بَارَكْتَ عَلَى إِبْرَاهِيمَ وَعَلَى آلِ إِبْرَاهِيمَ، إِنَّكَ حَمِيدٌ مَجِيدٌ" },
+    { id: "istighfar", chip: "الاستغفار", text: "أَسْتَغْفِرُ اللهَ الْعَظِيمَ" },
+    { id: "tasbih2", chip: "سبحان الله وبحمده", text: "سُبْحَانَ اللهِ وَبِحَمْدِهِ، سُبْحَانَ اللهِ الْعَظِيمِ" }
+  ];  const TARGETS = [33, 100, 1000, 0]; // 0 = بدون هدف
+  const KEY = "sebha-v2";
+
+  let state = { sel: 0, target: 33, counts: {}, vib: true, theme: "gold" };
+  try { Object.assign(state, JSON.parse(localStorage.getItem(KEY)) || {}); } catch (e) {}
+  if (!state.counts) state.counts = {};
+
+  const $ = (id) => document.getElementById(id);
+  const NB = 33;
+  (function () {
+    const g = document.getElementById("beads");
+    let h = "";
+    for (let i = 0; i < NB; i++) {
+      const a = -Math.PI / 2 + 2 * Math.PI * i / NB;
+      h += '<circle class="bead" cx="' + (60 + 55 * Math.cos(a)).toFixed(2) + '" cy="' + (60 + 55 * Math.sin(a)).toFixed(2) + '" r="3.2"></circle>';
+    }
+    g.innerHTML = h;
+  })();
+  function paintBeads(frac, wasDone) {
+    const lit = Math.floor(frac * NB + 1e-9);
+    [...document.getElementById("beads").children].forEach((el, i) => {
+      el.classList.toggle("on", i < lit);
+      el.classList.toggle("cur", i === lit - 1 && lit < NB);
+    });
+    const w = document.getElementById("ringWrap");
+    w.classList.remove("flash");
+    if (wasDone) { void w.offsetWidth; w.classList.add("flash"); }
+  }
+  let lastTap = null; // لزر التراجع
+
+  const THEMES = [
+    { id: "gold",   name: "أخضر وذهبي", bg: "#0a231c", accent: "#d4af6a" },
+    { id: "navy",   name: "كحلي وأخضر", bg: "#0f172a", accent: "#10b981" },
+    { id: "violet", name: "بنفسجي",     bg: "#1a1330", accent: "#a78bfa" },
+    { id: "blue",   name: "أزرق سماوي", bg: "#10243a", accent: "#58b9e8" },
+    { id: "light",  name: "فاتح",       bg: "#e6efea", accent: "#0f6b52" }
+  ];
+  function applyTheme() {
+    const t = THEMES.find(x => x.id === state.theme) || THEMES[0];
+    document.documentElement.dataset.theme = t.id;
+    document.querySelector('meta[name="theme-color"]').content = t.bg;
+    [...$("swatches").children].forEach((b, i) => b.setAttribute("aria-pressed", THEMES[i].id === t.id));
+  }
+  function buildSwatches() {
+    THEMES.forEach(t => {
+      const b = document.createElement("button");
+      b.className = "sw";
+      b.style.background = "linear-gradient(135deg, " + t.bg + " 50%, " + t.accent + " 50%)";
+      b.setAttribute("aria-label", t.name);
+      b.title = t.name;
+      b.onclick = () => { state.theme = t.id; save(); applyTheme(); };
+      $("swatches").appendChild(b);
+    });
+  }
+
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
+  const cur = () => AZKAR[state.sel];
+  const countOf = (id) => state.counts[id] || 0;
+  const fmt = (n) => n.toLocaleString("en-US");
+
+  function buildChips() {
+    $("chips").innerHTML = "";
+    AZKAR.forEach((z, i) => {
+      const b = document.createElement("button");
+      b.className = "chip";
+      b.role = "tab";
+      b.textContent = z.chip;
+      b.setAttribute("aria-selected", i === state.sel);
+      b.onclick = () => { state.sel = i; $("msg").textContent = ""; save(); render(); };
+      $("chips").appendChild(b);
+    });
+  }
+
+  function buildTargets() {
+    $("targets").innerHTML = "";
+    TARGETS.forEach((t) => {
+      const b = document.createElement("button");
+      b.className = "tgt";
+      b.textContent = t ? fmt(t) : "حر";
+      b.setAttribute("aria-pressed", state.target === t);
+      b.onclick = () => { state.target = t; save(); render(); };
+      $("targets").appendChild(b);
+    });
+  }
+
+  function render() {
+    const z = cur(), c = countOf(z.id), t = state.target;
+    [...$("chips").children].forEach((b, i) => {
+      b.setAttribute("aria-selected", i === state.sel);
+      if (i === state.sel) b.scrollIntoView({ inline: "center", block: "nearest" });
+    });
+    [...$("targets").children].forEach((b, i) => b.setAttribute("aria-pressed", TARGETS[i] === t));
+
+    $("zekr").textContent = z.text;
+    $("zekr").classList.toggle("long", !!z.long);
+
+    const inRound = t ? c % t : c;
+    $("num").textContent = fmt(t ? inRound : c);
+    $("of").textContent = t ? "من " + fmt(t) : "بدون هدف";
+    const done = !!t && c > 0 && inRound === 0 && lastTap === z.id;
+    paintBeads(done ? 1 : (t ? inRound / t : (c % NB) / NB), done);
+    $("rounds").textContent = fmt(t ? Math.floor(c / t) : 0);
+    $("total").textContent = fmt(Object.values(state.counts).reduce((a, b) => a + b, 0));
+    $("vib").setAttribute("aria-pressed", state.vib);
+    $("undo").disabled = !lastTap;
+  }
+
+  function buzz(p) { if (state.vib && navigator.vibrate) navigator.vibrate(p); }
+
+  function tap() {
+    const z = cur();
+    state.counts[z.id] = countOf(z.id) + 1;
+    lastTap = z.id;
+    const c = state.counts[z.id], t = state.target;
+    if (t && c % t === 0) {
+      buzz([120, 60, 120]);
+      $("msg").textContent = "ما شاء الله، اكتملت الدورة " + fmt(c / t) + " ✦";
+      $("tap").classList.add("done");
+      setTimeout(() => $("tap").classList.remove("done"), 500);
+    } else {
+      buzz(15);
+      $("msg").textContent = "";
+    }
+    save(); render();
+  }
+
+  $("tap").onclick = tap;
+  document.addEventListener("keydown", (e) => {
+    if ((e.code === "Space" || e.key === "Enter") && !e.target.closest("button")) { e.preventDefault(); tap(); }
+  });
+
+  $("undo").onclick = () => {
+    if (lastTap && countOf(lastTap) > 0) {
+      state.counts[lastTap]--;
+      if (AZKAR[state.sel].id !== lastTap) state.sel = AZKAR.findIndex(z => z.id === lastTap);
+    }
+    lastTap = null; $("msg").textContent = ""; save(); render();
+  };
+  // تأكيد من خطوتين داخل الصفحة: الضغطة الأولى تطلب التأكيد، والثانية تنفّذ
+  function twoStep(btn, label, action) {
+    let timer = null;
+    btn.onclick = () => {
+      if (timer) { clearTimeout(timer); timer = null; btn.textContent = label; action(); return; }
+      btn.textContent = "اضغط للتأكيد";
+      timer = setTimeout(() => { timer = null; btn.textContent = label; }, 3000);
+    };
+  }
+  twoStep($("resetOne"), "تصفير هذا الذكر", () => {
+    state.counts[cur().id] = 0; lastTap = null; $("msg").textContent = ""; save(); render();
+  });
+  twoStep($("resetAll"), "تصفير الكل", () => {
+    state.counts = {}; lastTap = null; $("msg").textContent = ""; save(); render();
+  });
+  $("vib").onclick = () => { state.vib = !state.vib; save(); render(); };
+
+  buildChips(); buildTargets(); buildSwatches(); applyTheme(); render();
+
+  // ===== PWA =====
+  if ("serviceWorker" in navigator && location.protocol.indexOf("http") === 0) {
+    navigator.serviceWorker.register("sw.js").catch(function () {});
+  }
+  if (navigator.storage && navigator.storage.persist) { navigator.storage.persist().catch(function () {}); }
+
+  let installEvt = null;
+  const standalone = window.matchMedia("(display-mode: standalone)").matches || navigator.standalone;
+  window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); installEvt = e; if (!standalone) $("install").hidden = false; });
+  window.addEventListener("appinstalled", () => { installEvt = null; $("install").hidden = true; });
+  $("install").onclick = async () => {
+    if (!installEvt) return;
+    installEvt.prompt();
+    try { await installEvt.userChoice; } catch (e) {}
+    installEvt = null; $("install").hidden = true;
+  };
+  if (/iphone|ipad|ipod/i.test(navigator.userAgent) && !standalone) { $("iosHint").hidden = false; }
+
+  // اختصارات الكيبورد: الأسهم لتغيير الذكر، Backspace للتراجع
+  document.addEventListener("keydown", (e) => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+      const n = AZKAR.length;
+      state.sel = (state.sel + (e.key === "ArrowLeft" ? 1 : n - 1)) % n;
+      $("msg").textContent = ""; save(); render(); e.preventDefault();
+    } else if (e.key === "Backspace" && !$("undo").disabled) { $("undo").click(); e.preventDefault(); }
+  });
+
+</script>
+</body>
+</html>
+
+
+
