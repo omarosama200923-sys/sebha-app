@@ -215,7 +215,40 @@
     #num { font-size: 76px; }
     .card > :not(h1):not(.divider):not(.nojs):not(.chips):not(#zekr):not(.ring-wrap) { grid-column: 2; }
     h1 { margin-bottom: 4px; }
+    .card > .welcome { grid-column: 1 / -1 !important; }
+    .ring-wrap { grid-row: 6 / span 16 !important; align-self: start !important; position: sticky; top: 16px; }
   }
+
+  /* ===== تذكيرات ويوميات ===== */
+  .welcome { background: var(--bg); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; margin: 0 0 12px; }
+  #wGreet { font-size: 18px; font-weight: bold; color: var(--accent-soft); }
+  #wVerse { font-family: var(--serif); font-size: 18px; line-height: 2; margin: 2px 0 8px; }
+  .welcome .tool { width: 100%; min-height: 44px; }
+  .daily { background: var(--bg); border-radius: 12px; padding: 12px; margin: 0 0 12px; text-align: right; }
+  .dtop { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 15px; }
+  .dtop b { font-size: 22px; font-variant-numeric: tabular-nums; }
+  select, input[type=time] { background: var(--card); color: var(--text); border: 1.5px solid var(--line); border-radius: 10px; padding: 8px; font: inherit; font-size: 15px; min-height: 44px; max-width: 100%; }
+  .bar { height: 10px; background: var(--line); border-radius: 99px; overflow: hidden; margin: 10px 0 8px; }
+  .bar i { display: block; height: 100%; width: 0; background: var(--accent); border-radius: 99px; transition: width .3s ease; }
+  .dlog { font-size: 13.5px; color: var(--muted); line-height: 1.8; min-height: 22px; }
+  .daily .tool { margin-top: 8px; width: 100%; }
+  .panel { background: var(--bg); border: 1px solid var(--line); border-radius: 12px; padding: 4px 12px 12px; margin: 14px 0 0; text-align: right; }
+  .panel summary { cursor: pointer; font-size: 17px; font-weight: bold; padding: 12px 0; min-height: 44px; }
+  .permbox { background: var(--card); border-radius: 10px; padding: 10px 12px; font-size: 14.5px; line-height: 1.8; margin-bottom: 10px; }
+  .permbox .tool { width: 100%; margin-top: 8px; background: var(--accent); color: var(--on-accent); border-color: var(--accent); font-weight: bold; }
+  .ritem { display: flex; align-items: center; gap: 6px; background: var(--card); border-radius: 10px; padding: 8px 10px; margin-bottom: 8px; }
+  .ritem > div { flex: 1; font-size: 14px; } .ritem b { font-size: 20px; } .ritem span { color: var(--muted); }
+  .ritem.off > div { opacity: .5; }
+  .ritem .tool { flex: 0 0 auto; min-width: 44px; padding: 6px 10px; }
+  .remform { border-top: 1px solid var(--line); margin-top: 10px; padding-top: 10px; display: grid; gap: 8px; }
+  .remform label { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 14.5px; }
+  .days { display: flex; gap: 6px; flex-wrap: wrap; }
+  .day { flex: 1 0 40px; min-height: 44px; background: transparent; color: var(--text); border: 1.5px solid var(--line); border-radius: 10px; font-size: 13px; cursor: pointer; }
+  .day[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); border-color: var(--accent); font-weight: bold; }
+  .row2 { display: flex; gap: 8px; }
+  #toast { position: fixed; left: 50%; top: max(14px, env(safe-area-inset-top)); transform: translate(-50%, -140%); background: var(--accent); color: var(--on-accent); padding: 12px 18px; border-radius: 14px; font-weight: bold; font-size: 15px; max-width: min(92vw, 420px); text-align: center; z-index: 50; transition: transform .3s ease; box-shadow: 0 8px 24px rgba(0,0,0,.4); }
+  #toast { opacity: 0; visibility: hidden; pointer-events: none; transition: transform .3s ease, opacity .3s ease, visibility .3s; }
+  #toast.show { transform: translate(-50%, 0); opacity: 1; visibility: visible; }
 </style>
 </head>
 <body>
@@ -223,6 +256,12 @@
   <h1><img class="logo" alt="" src="icon-192.png" /> سبحة الذكر</h1>
 
   <div class="divider"><span>✦</span></div>
+
+  <section class="welcome" id="welcome">
+    <div id="wGreet"></div>
+    <div id="wVerse"></div>
+    <button class="tool" id="wToday"></button>
+  </section>
 
   <div class="nojs" id="nojs">
     ⚠️ لو الأذكار والأزرار ما ظهرتش، فالملف مفتوح داخل عارض بسيط (مثل ماسنجر أو الواتس).<br>
@@ -250,6 +289,15 @@
     <div class="stat"><b id="total">0</b><span>إجمالي كل الأذكار</span></div>
   </div>
 
+  <div class="daily">
+    <div class="dtop"><span>اليوم: <b id="dCount">0</b><small id="dGoalTxt"></small></span>
+      <select id="dGoal" aria-label="الهدف اليومي"></select></div>
+    <div class="bar" role="progressbar" aria-label="التقدم نحو هدف اليوم"><i id="dBar"></i></div>
+    <div class="dlog" id="dLog"></div>
+    <button class="tool" id="snd" aria-pressed="false">🔔 صوت خفيف عند إتمام الهدف</button>
+    <button class="tool danger" id="dReset">تصفير سجل اليوم</button>
+  </div>
+
   <div class="tools">
     <button class="tool" id="undo">↩ تراجع</button>
     <button class="tool danger" id="resetOne">تصفير هذا الذكر</button>
@@ -258,10 +306,36 @@
   </div>
   <div class="row-label" style="margin-top:16px">لون التطبيق</div>
   <div class="swatches" id="swatches"></div>
+  <details class="panel" id="rem">
+    <summary>🔔 تذكيرات الذكر</summary>
+    <div class="permbox" id="perm"></div>
+    <div id="remList"></div>
+    <div class="remform">
+      <b>إضافة تذكير</b>
+      <label>الموعد <select id="rWhen"><option value="time">وقت محدد</option><option value="maghrib">بعد المغرب بـ 10 دقائق</option></select></label>
+      <label id="rTimeRow">الساعة <input type="time" id="rTime" value="08:00"></label>
+      <label>الذكر <select id="rZekr"></select></label>
+      <div class="days" id="rDays"></div>
+      <button class="tool install" id="rAdd">إضافة التذكير</button>
+    </div>
+    <div class="remform">
+      <label>وقت المغرب عندي <input type="time" id="maghrib" value="18:00"></label>
+      <button class="tool" id="qOn" aria-pressed="false">🌙 وقت الهدوء: لا تذكير فيه</button>
+      <div class="row2"><label>من <input type="time" id="qFrom" value="22:00"></label><label>إلى <input type="time" id="qTo" value="06:00"></label></div>
+    </div>
+    <div class="row2" style="margin-top:10px">
+      <button class="tool" id="rTest">تجربة التنبيه</button>
+      <button class="tool danger" id="rStop">إيقاف كل التذكيرات</button>
+    </div>
+    <p class="hint">تصلك الإشعارات في موعدها ما دام التطبيق مفتوحًا أو في الخلفية. إن كان مغلقًا تمامًا فقد لا يصل التنبيه، لكن سيخبرك التطبيق بما فاتك عند فتحه.</p>
+  </details>
+
   <button class="tool install" id="install" hidden>⬇ تثبيت التطبيق على جهازك</button>
   <p class="hint" id="iosHint" hidden>على الآيفون: اضغط زر المشاركة ثم «إضافة إلى الشاشة الرئيسية».</p>
   <p class="hint">من الكيبورد: المسافة أو Enter للعد · Backspace للتراجع · الأسهم لتغيير الذكر</p>
 </main>
+
+<div id="toast" role="status" aria-live="polite"></div>
 
 <script>
   $nojsHide();
@@ -283,6 +357,8 @@
   let state = { sel: 0, target: 33, counts: {}, vib: true, theme: "gold" };
   try { Object.assign(state, JSON.parse(localStorage.getItem(KEY)) || {}); } catch (e) {}
   if (!state.counts) state.counts = {};
+  const DEF = { rem: [], maghrib: "18:00", quiet: { on: false, from: "22:00", to: "06:00" }, dailyGoal: 0, day: null, sound: false, lastCheck: 0, fired: {} };
+  for (const k in DEF) if (state[k] === undefined) state[k] = DEF[k];
 
   const $ = (id) => document.getElementById(id);
   const NB = 33;
@@ -382,6 +458,7 @@
     $("total").textContent = fmt(Object.values(state.counts).reduce((a, b) => a + b, 0));
     $("vib").setAttribute("aria-pressed", state.vib);
     $("undo").disabled = !lastTap;
+    renderDaily();
   }
 
   function buzz(p) { if (state.vib && navigator.vibrate) navigator.vibrate(p); }
@@ -389,6 +466,7 @@
   function tap() {
     const z = cur();
     state.counts[z.id] = countOf(z.id) + 1;
+    bumpDaily(z.id, 1);
     lastTap = z.id;
     const c = state.counts[z.id], t = state.target;
     if (t && c % t === 0) {
@@ -411,6 +489,7 @@
   $("undo").onclick = () => {
     if (lastTap && countOf(lastTap) > 0) {
       state.counts[lastTap]--;
+      bumpDaily(lastTap, -1);
       if (AZKAR[state.sel].id !== lastTap) state.sel = AZKAR.findIndex(z => z.id === lastTap);
     }
     lastTap = null; $("msg").textContent = ""; save(); render();
@@ -431,6 +510,159 @@
     state.counts = {}; lastTap = null; $("msg").textContent = ""; save(); render();
   });
   $("vib").onclick = () => { state.vib = !state.vib; save(); render(); };
+
+
+  // ===== اليوميات والهدف اليومي =====
+  const pad = (n) => String(n).padStart(2, "0");
+  const dkey = (d) => d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+  const hm = (d) => pad(d.getHours()) + ":" + pad(d.getMinutes());
+  const toMin = (t) => { const p = (t || "0:0").split(":"); return +p[0] * 60 + +p[1]; };
+  function today() { const k = dkey(new Date()); if (!state.day || state.day.date !== k) state.day = { date: k, count: 0, by: {} }; return state.day; }
+  function bumpDaily(id, d) {
+    const t = today();
+    t.count = Math.max(0, t.count + d); t.by[id] = Math.max(0, (t.by[id] || 0) + d);
+    if (d > 0 && state.dailyGoal && t.count === state.dailyGoal) { toast("ما شاء الله، أتممت هدف اليوم 🌿"); buzz([200, 80, 200]); chime(); }
+  }
+  function chime() {
+    if (!state.sound) return;
+    try {
+      const A = new (window.AudioContext || window.webkitAudioContext)(), o = A.createOscillator(), g = A.createGain();
+      o.connect(g); g.connect(A.destination); o.type = "sine"; o.frequency.value = 660;
+      o.frequency.setValueAtTime(880, A.currentTime + .25);
+      g.gain.setValueAtTime(.0001, A.currentTime); g.gain.exponentialRampToValueAtTime(.15, A.currentTime + .05); g.gain.exponentialRampToValueAtTime(.0001, A.currentTime + .9);
+      o.start(); o.stop(A.currentTime + .9);
+    } catch (e) {}
+  }
+  let toastT = null;
+  function toast(msg, ms) {
+    const t = $("toast"); t.textContent = msg; t.classList.add("show");
+    clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove("show"), ms || 4500);
+  }
+  function renderDaily() {
+    const t = today(), g = state.dailyGoal;
+    $("dCount").textContent = fmt(t.count);
+    $("dGoalTxt").textContent = g ? " / " + fmt(g) : "";
+    $("dBar").style.width = (g ? Math.min(100, t.count / g * 100) : 0) + "%";
+    $("dLog").textContent = AZKAR.filter(z => t.by[z.id]).map(z => z.chip + " " + fmt(t.by[z.id])).join(" · ") || "لم تبدأ بعد. ابدأ بأي ذكر 🌿";
+    $("dGoal").value = String(g);
+    $("snd").setAttribute("aria-pressed", state.sound);
+  }
+  $("dGoal").innerHTML = [0, 100, 300, 500, 1000].map(n => '<option value="' + n + '">' + (n ? "هدف اليوم " + fmt(n) : "بدون هدف يومي") + "</option>").join("");
+  $("dGoal").onchange = () => { state.dailyGoal = +$("dGoal").value; save(); renderDaily(); };
+  $("snd").onclick = () => { state.sound = !state.sound; save(); renderDaily(); if (state.sound) chime(); };
+  twoStep($("dReset"), "تصفير سجل اليوم", () => { state.day = null; today(); save(); render(); });
+
+  // ===== رسالة الترحيب =====
+  const VERSES = [["أَلَا بِذِكْرِ اللَّهِ تَطْمَئِنُّ الْقُلُوبُ", "الرعد"], ["فَاذْكُرُونِي أَذْكُرْكُمْ", "البقرة"], ["وَاذْكُر رَّبَّكَ كَثِيرًا", "آل عمران"], ["وَلَذِكْرُ اللَّهِ أَكْبَرُ", "العنكبوت"], ["اذْكُرُوا اللَّهَ ذِكْرًا كَثِيرًا", "الأحزاب"]];
+  function renderWelcome() {
+    const n = new Date(), h = n.getHours(), doy = Math.floor((n - new Date(n.getFullYear(), 0, 0)) / 864e5);
+    $("wGreet").textContent = (h < 5 ? "ليلة هادئة" : h < 12 ? "صباح الخير" : h < 17 ? "نهارك سعيد" : h < 20 ? "مساء الخير" : "مساء هادئ") + " 🌿";
+    const v = VERSES[doy % VERSES.length]; $("wVerse").textContent = "﴿" + v[0] + "﴾ — سورة " + v[1];
+    const z = AZKAR[doy % AZKAR.length]; $("wToday").textContent = "ذكر اليوم: " + z.chip + " ←";
+    $("wToday").onclick = () => { state.sel = AZKAR.indexOf(z); save(); render(); window.scrollTo({ top: 0, behavior: "smooth" }); };
+  }
+
+  // ===== التذكيرات =====
+  const DAYS = [{ d: 6, n: "سبت" }, { d: 0, n: "أحد" }, { d: 1, n: "اثنين" }, { d: 2, n: "ثلاثاء" }, { d: 3, n: "أربعاء" }, { d: 4, n: "خميس" }, { d: 5, n: "جمعة" }];
+  const zname = (id) => id === "any" ? "ذكر عام" : (AZKAR.find(z => z.id === id) || {}).chip;
+  function remTime(r) { if (r.when !== "maghrib") return r.time; const m = (toMin(state.maghrib) + 10) % 1440; return pad(Math.floor(m / 60)) + ":" + pad(m % 60); }
+  function inQuiet(d) {
+    const q = state.quiet; if (!q.on) return false;
+    const n = d.getHours() * 60 + d.getMinutes(), a = toMin(q.from), b = toMin(q.to);
+    return a <= b ? (n >= a && n < b) : (n >= a || n < b);
+  }
+  async function notify(body, tag) {
+    toast("حان وقت الذكر 🌿 · " + body, 7000);
+    if (!("Notification" in window) || Notification.permission !== "granted") return;
+    const opt = { body, tag: tag || "sebha", icon: "icon-192.png", badge: "icon-192.png", lang: "ar", dir: "rtl", vibrate: [100, 50, 100] };
+    try {
+      const reg = navigator.serviceWorker && await navigator.serviceWorker.getRegistration();
+      if (reg) await reg.showNotification("حان وقت الذكر 🌿", opt); else new Notification("حان وقت الذكر 🌿", opt);
+    } catch (e) {}
+  }
+  const bodyOf = (r) => r.zekr === "any" ? "لحظة هدوء مع الذكر" : zname(r.zekr);
+  function tick() {
+    const now = new Date(), k = dkey(now) + " " + hm(now); let fired = false;
+    state.rem.forEach(r => {
+      if (r.on && r.days.includes(now.getDay()) && remTime(r) === hm(now) && state.fired[r.id] !== k) {
+        state.fired[r.id] = k; fired = true;
+        if (!inQuiet(now)) notify(bodyOf(r), r.id);
+      }
+    });
+    state.lastCheck = Date.now(); if (fired) save();
+  }
+  function missed() {
+    const now = new Date(), last = state.lastCheck, lost = [];
+    if (last) state.rem.forEach(r => {
+      if (!r.on || !r.days.includes(now.getDay())) return;
+      const [h, m] = remTime(r).split(":"), at = new Date(now.getFullYear(), now.getMonth(), now.getDate(), +h, +m);
+      const k = dkey(at) + " " + hm(at);
+      if (at.getTime() > last && at <= now && state.fired[r.id] !== k) { state.fired[r.id] = k; if (!inQuiet(at)) lost.push(remTime(r) + " (" + bodyOf(r) + ")"); }
+    });
+    if (lost.length) toast("فاتك اليوم: " + lost.slice(0, 3).join("، ") + " — لا بأس، ابدأ الآن 🌿", 9000);
+    state.lastCheck = Date.now(); save();
+  }
+  function renderPerm() {
+    const p = $("perm"), ok = ("Notification" in window) && window.isSecureContext;
+    if (!ok) { p.textContent = "إشعارات النظام تحتاج فتح التطبيق من رابط https. ستظهر التنبيهات داخل التطبيق ما دام مفتوحًا."; return; }
+    const st = Notification.permission;
+    if (st === "granted") p.textContent = "✅ الإشعارات مفعّلة على هذا الجهاز.";
+    else if (st === "denied") p.textContent = "لن تظهر إشعارات النظام لأن الإذن مرفوض، لكن التنبيهات داخل التطبيق ستعمل. لتفعيلها: اضغط أيقونة القفل بجوار عنوان الصفحة ثم الإشعارات ثم السماح.";
+    else {
+      p.innerHTML = "نطلب إذن الإشعارات فقط لنذكّرك في المواعيد التي تحددها، ولا نرسل أي شيء آخر.";
+      const b = document.createElement("button"); b.className = "tool"; b.textContent = "تفعيل الإشعارات";
+      b.onclick = () => Notification.requestPermission().then(renderPerm); p.appendChild(b);
+    }
+  }
+  const mk = (txt, fn, label) => { const b = document.createElement("button"); b.className = "tool"; b.textContent = txt; if (label) b.setAttribute("aria-label", label); b.onclick = fn; return b; };
+  function renderRem() {
+    const L = $("remList"); L.innerHTML = state.rem.length ? "" : '<p class="hint">لا توجد تذكيرات بعد. أضف أول تذكير من الأسفل.</p>';
+    state.rem.forEach(r => {
+      const d = document.createElement("div"); d.className = "ritem" + (r.on ? "" : " off");
+      const days = r.days.length === 7 ? "يوميًا" : DAYS.filter(x => r.days.includes(x.d)).map(x => x.n).join("، ");
+      d.innerHTML = "<div><b>" + remTime(r) + "</b>" + (r.when === "maghrib" ? " <small>(بعد المغرب)</small>" : "") + "<br><span>" + zname(r.zekr) + " · " + days + "</span></div>";
+      const t = mk(r.on ? "مفعّل" : "موقوف", () => { r.on = !r.on; save(); renderRem(); }, "تشغيل أو إيقاف التذكير"); t.setAttribute("aria-pressed", r.on);
+      d.append(t, mk("✎", () => editRem(r), "تعديل"), mk("✕", () => { state.rem = state.rem.filter(x => x !== r); save(); renderRem(); }, "حذف"));
+      L.appendChild(d);
+    });
+  }
+  let editId = null, selDays = [0, 1, 2, 3, 4, 5, 6];
+  function renderDays() {
+    $("rDays").innerHTML = "";
+    DAYS.forEach(x => {
+      const b = mk(x.n, () => { selDays = selDays.includes(x.d) ? selDays.filter(y => y !== x.d) : selDays.concat(x.d); renderDays(); });
+      b.className = "day"; b.setAttribute("aria-pressed", selDays.includes(x.d)); $("rDays").appendChild(b);
+    });
+  }
+  function editRem(r) {
+    editId = r.id; $("rWhen").value = r.when; $("rTime").value = r.time; $("rTimeRow").hidden = r.when === "maghrib";
+    $("rZekr").value = r.zekr; selDays = r.days.slice(); renderDays(); $("rAdd").textContent = "حفظ التعديل"; $("rWhen").scrollIntoView({ block: "center" });
+  }
+  $("rZekr").innerHTML = '<option value="any">ذكر عام</option>' + AZKAR.map(z => '<option value="' + z.id + '">' + z.chip + "</option>").join("");
+  $("rWhen").onchange = () => { $("rTimeRow").hidden = $("rWhen").value === "maghrib"; };
+  $("rAdd").onclick = () => {
+    if (!selDays.length) { toast("اختر يومًا واحدًا على الأقل"); return; }
+    const r = { id: editId || "r" + Date.now(), when: $("rWhen").value, time: $("rTime").value || "08:00", zekr: $("rZekr").value, days: selDays.slice(), on: true };
+    const i = state.rem.findIndex(x => x.id === r.id);
+    if (i >= 0) { r.on = state.rem[i].on; state.rem[i] = r; } else state.rem.push(r);
+    editId = null; $("rAdd").textContent = "إضافة التذكير"; save(); renderRem(); toast("تم حفظ التذكير ✓");
+    if ("Notification" in window && window.isSecureContext && Notification.permission === "default") toast("فعّل الإشعارات من أعلى القسم ليصلك التنبيه", 6000);
+  };
+  $("maghrib").value = state.maghrib; $("maghrib").onchange = () => { state.maghrib = $("maghrib").value || "18:00"; save(); renderRem(); };
+  const qs = () => { $("qOn").setAttribute("aria-pressed", state.quiet.on); $("qFrom").value = state.quiet.from; $("qTo").value = state.quiet.to; };
+  $("qOn").onclick = () => { state.quiet.on = !state.quiet.on; save(); qs(); };
+  $("qFrom").onchange = () => { state.quiet.from = $("qFrom").value || "22:00"; save(); };
+  $("qTo").onchange = () => { state.quiet.to = $("qTo").value || "06:00"; save(); };
+  $("rTest").onclick = async () => {
+    if ("Notification" in window && window.isSecureContext && Notification.permission === "default") { await Notification.requestPermission(); renderPerm(); }
+    notify("هذا تنبيه تجريبي", "test");
+  };
+  twoStepLabel($("rStop"), "إيقاف كل التذكيرات", () => { state.rem.forEach(r => r.on = false); save(); renderRem(); toast("أُوقفت كل التذكيرات"); });
+  function twoStepLabel(b, l, a) { twoStep(b, l, a); }
+  setInterval(tick, 15000);
+  document.addEventListener("visibilitychange", () => { if (document.hidden) { state.lastCheck = Date.now(); save(); } else { missed(); renderWelcome(); render(); } });
+  window.addEventListener("pagehide", () => { state.lastCheck = Date.now(); save(); });
+  qs(); renderDays(); renderRem(); renderPerm(); renderWelcome(); missed();
 
   buildChips(); buildTargets(); buildSwatches(); applyTheme(); render();
 
