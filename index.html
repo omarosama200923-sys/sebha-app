@@ -260,7 +260,6 @@
   <section class="welcome" id="welcome">
     <div id="wGreet"></div>
     <div id="wVerse"></div>
-    <button class="tool" id="wToday"></button>
   </section>
 
   <div class="nojs" id="nojs">
@@ -312,8 +311,9 @@
     <div id="remList"></div>
     <div class="remform">
       <b>إضافة تذكير</b>
-      <label>الموعد <select id="rWhen"><option value="time">وقت محدد</option><option value="maghrib">بعد المغرب بـ 10 دقائق</option></select></label>
-      <label id="rTimeRow">الساعة <input type="time" id="rTime" value="08:00"></label>
+      <label>الموعد <select id="rWhen"><option value="time">وقت محدد</option><option value="maghrib">بعد المغرب بـ 10 دقائق</option><option value="every">كل فترة (تنبيه متكرر)</option></select></label>
+      <label id="rTimeRow"><span id="rTimeTxt">الساعة</span> <input type="time" id="rTime" value="08:00"></label>
+      <label id="rEveryRow" hidden>كل <select id="rEvery"><option value="15">15 دقيقة</option><option value="30">30 دقيقة</option><option value="60" selected>ساعة</option><option value="120">ساعتين</option><option value="180">3 ساعات</option></select></label>
       <label>الذكر <select id="rZekr"></select></label>
       <div class="days" id="rDays"></div>
       <button class="tool install" id="rAdd">إضافة التذكير</button>
@@ -556,10 +556,8 @@
   const VERSES = [["أَلَا بِذِكْرِ اللَّهِ تَطْمَئِنُّ الْقُلُوبُ", "الرعد"], ["فَاذْكُرُونِي أَذْكُرْكُمْ", "البقرة"], ["وَاذْكُر رَّبَّكَ كَثِيرًا", "آل عمران"], ["وَلَذِكْرُ اللَّهِ أَكْبَرُ", "العنكبوت"], ["اذْكُرُوا اللَّهَ ذِكْرًا كَثِيرًا", "الأحزاب"]];
   function renderWelcome() {
     const n = new Date(), h = n.getHours(), doy = Math.floor((n - new Date(n.getFullYear(), 0, 0)) / 864e5);
-    $("wGreet").textContent = (h < 5 ? "ليلة هادئة" : h < 12 ? "صباح الخير" : h < 17 ? "نهارك سعيد" : h < 20 ? "مساء الخير" : "مساء هادئ") + " 🌿";
+    $("wGreet").textContent = "السلام عليكم ورحمة الله وبركاته 🌿";
     const v = VERSES[doy % VERSES.length]; $("wVerse").textContent = "﴿" + v[0] + "﴾ — سورة " + v[1];
-    const z = AZKAR[doy % AZKAR.length]; $("wToday").textContent = "ذكر اليوم: " + z.chip + " ←";
-    $("wToday").onclick = () => { state.sel = AZKAR.indexOf(z); save(); render(); window.scrollTo({ top: 0, behavior: "smooth" }); };
   }
 
   // ===== التذكيرات =====
@@ -574,7 +572,7 @@
   async function notify(body, tag) {
     toast("حان وقت الذكر 🌿 · " + body, 7000);
     if (!("Notification" in window) || Notification.permission !== "granted") return;
-    const opt = { body, tag: tag || "sebha", icon: "icon-192.png", badge: "icon-192.png", lang: "ar", dir: "rtl", vibrate: [100, 50, 100] };
+    const opt = { body, tag: tag || "sebha", icon: "icon-192.png", badge: "icon-192.png", lang: "ar", dir: "rtl", vibrate: [100, 50, 100], renotify: true };
     try {
       const reg = navigator.serviceWorker && await navigator.serviceWorker.getRegistration();
       if (reg) await reg.showNotification("حان وقت الذكر 🌿", opt); else new Notification("حان وقت الذكر 🌿", opt);
@@ -584,7 +582,7 @@
   function tick() {
     const now = new Date(), k = dkey(now) + " " + hm(now); let fired = false;
     state.rem.forEach(r => {
-      if (r.on && r.days.includes(now.getDay()) && remTime(r) === hm(now) && state.fired[r.id] !== k) {
+      if (r.on && r.days.includes(now.getDay()) && isDue(r, now) && state.fired[r.id] !== k) {
         state.fired[r.id] = k; fired = true;
         if (!inQuiet(now)) notify(bodyOf(r), r.id);
       }
@@ -594,7 +592,7 @@
   function missed() {
     const now = new Date(), last = state.lastCheck, lost = [];
     if (last) state.rem.forEach(r => {
-      if (!r.on || !r.days.includes(now.getDay())) return;
+      if (!r.on || r.when === "every" || !r.days.includes(now.getDay())) return;
       const [h, m] = remTime(r).split(":"), at = new Date(now.getFullYear(), now.getMonth(), now.getDate(), +h, +m);
       const k = dkey(at) + " " + hm(at);
       if (at.getTime() > last && at <= now && state.fired[r.id] !== k) { state.fired[r.id] = k; if (!inQuiet(at)) lost.push(remTime(r) + " (" + bodyOf(r) + ")"); }
@@ -620,7 +618,7 @@
     state.rem.forEach(r => {
       const d = document.createElement("div"); d.className = "ritem" + (r.on ? "" : " off");
       const days = r.days.length === 7 ? "يوميًا" : DAYS.filter(x => r.days.includes(x.d)).map(x => x.n).join("، ");
-      d.innerHTML = "<div><b>" + remTime(r) + "</b>" + (r.when === "maghrib" ? " <small>(بعد المغرب)</small>" : "") + "<br><span>" + zname(r.zekr) + " · " + days + "</span></div>";
+      d.innerHTML = "<div><b>" + (r.when === "every" ? everyTxt(r.every || 60) : remTime(r)) + "</b>" + (r.when === "maghrib" ? " <small>(بعد المغرب)</small>" : r.when === "every" ? " <small>(من " + r.time + ")</small>" : "") + "<br><span>" + zname(r.zekr) + " · " + days + "</span></div>";
       const t = mk(r.on ? "مفعّل" : "موقوف", () => { r.on = !r.on; save(); renderRem(); }, "تشغيل أو إيقاف التذكير"); t.setAttribute("aria-pressed", r.on);
       d.append(t, mk("✎", () => editRem(r), "تعديل"), mk("✕", () => { state.rem = state.rem.filter(x => x !== r); save(); renderRem(); }, "حذف"));
       L.appendChild(d);
@@ -635,14 +633,24 @@
     });
   }
   function editRem(r) {
-    editId = r.id; $("rWhen").value = r.when; $("rTime").value = r.time; $("rTimeRow").hidden = r.when === "maghrib";
+    editId = r.id; $("rWhen").value = r.when; $("rTime").value = r.time; $("rEvery").value = String(r.every || 60); syncWhen();
     $("rZekr").value = r.zekr; selDays = r.days.slice(); renderDays(); $("rAdd").textContent = "حفظ التعديل"; $("rWhen").scrollIntoView({ block: "center" });
   }
   $("rZekr").innerHTML = '<option value="any">ذكر عام</option>' + AZKAR.map(z => '<option value="' + z.id + '">' + z.chip + "</option>").join("");
-  $("rWhen").onchange = () => { $("rTimeRow").hidden = $("rWhen").value === "maghrib"; };
+  function syncWhen() {
+    const w = $("rWhen").value;
+    $("rTimeRow").hidden = w === "maghrib"; $("rEveryRow").hidden = w !== "every";
+    $("rTimeTxt").textContent = w === "every" ? "تبدأ من الساعة" : "الساعة";
+  }
+  $("rWhen").onchange = syncWhen;
+  const everyTxt = (m) => m === 60 ? "كل ساعة" : m === 120 ? "كل ساعتين" : m === 180 ? "كل 3 ساعات" : "كل " + m + " دقيقة";
+  function isDue(r, now) {
+    if (r.when === "every") { const n = now.getHours() * 60 + now.getMinutes(), e = r.every || 60; return ((n - toMin(r.time)) % e + e) % e === 0; }
+    return remTime(r) === hm(now);
+  }
   $("rAdd").onclick = () => {
     if (!selDays.length) { toast("اختر يومًا واحدًا على الأقل"); return; }
-    const r = { id: editId || "r" + Date.now(), when: $("rWhen").value, time: $("rTime").value || "08:00", zekr: $("rZekr").value, days: selDays.slice(), on: true };
+    const r = { id: editId || "r" + Date.now(), when: $("rWhen").value, time: $("rTime").value || "08:00", zekr: $("rZekr").value, every: +$("rEvery").value || 60, days: selDays.slice(), on: true };
     const i = state.rem.findIndex(x => x.id === r.id);
     if (i >= 0) { r.on = state.rem[i].on; state.rem[i] = r; } else state.rem.push(r);
     editId = null; $("rAdd").textContent = "إضافة التذكير"; save(); renderRem(); toast("تم حفظ التذكير ✓");
