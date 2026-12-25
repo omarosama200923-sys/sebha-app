@@ -302,6 +302,7 @@
     <button class="tool danger" id="resetOne">تصفير هذا الذكر</button>
     <button class="tool danger" id="resetAll">تصفير الكل</button>
     <button class="tool" id="vib" aria-pressed="true">📳 اهتزاز</button>
+    <button class="tool" id="touchSound" aria-pressed="true">🔉 صوت اللمس</button>
   </div>
   <div class="row-label" style="margin-top:16px">لون التطبيق</div>
   <div class="swatches" id="swatches"></div>
@@ -311,8 +312,9 @@
     <div id="remList"></div>
     <div class="remform">
       <b>إضافة تذكير</b>
-      <label>الموعد <select id="rWhen"><option value="time">وقت محدد</option><option value="maghrib">بعد المغرب بـ 10 دقائق</option><option value="every">كل فترة (تنبيه متكرر)</option></select></label>
+      <label>الموعد <select id="rWhen"><option value="time">وقت محدد (يومي/أيام محددة)</option><option value="once">مرة واحدة</option><option value="maghrib">بعد المغرب بـ 10 دقائق</option><option value="every">كل فترة (تنبيه متكرر)</option></select></label>
       <label id="rTimeRow"><span id="rTimeTxt">الساعة</span> <input type="time" id="rTime" value="08:00"></label>
+      <label id="rDateRow" hidden>تاريخ التذكير <input type="date" id="rDate"></label>
       <label id="rEveryRow" hidden>كل <select id="rEvery"><option value="15">15 دقيقة</option><option value="30">30 دقيقة</option><option value="60" selected>ساعة</option><option value="120">ساعتين</option><option value="180">3 ساعات</option></select></label>
       <label>الذكر <select id="rZekr"></select></label>
       <div class="days" id="rDays"></div>
@@ -350,14 +352,16 @@
     { id: "salat", chip: "الصلاة على النبي", long: true,
       text: "اللَّهُمَّ صَلِّ عَلَى مُحَمَّدٍ وَعَلَى آلِ مُحَمَّدٍ، كَمَا صَلَّيْتَ عَلَى إِبْرَاهِيمَ وَعَلَى آلِ إِبْرَاهِيمَ، إِنَّكَ حَمِيدٌ مَجِيدٌ، اللَّهُمَّ بَارِكْ عَلَى مُحَمَّدٍ وَعَلَى آلِ مُحَمَّدٍ، كَمَا بَارَكْتَ عَلَى إِبْرَاهِيمَ وَعَلَى آلِ إِبْرَاهِيمَ، إِنَّكَ حَمِيدٌ مَجِيدٌ" },
     { id: "istighfar", chip: "الاستغفار", text: "أَسْتَغْفِرُ اللهَ الْعَظِيمَ" },
-    { id: "tasbih2", chip: "سبحان الله وبحمده", text: "سُبْحَانَ اللهِ وَبِحَمْدِهِ، سُبْحَانَ اللهِ الْعَظِيمِ" }
+    { id: "tasbih2", chip: "سبحان الله وبحمده", text: "سُبْحَانَ اللهِ وَبِحَمْدِهِ" },
+    { id: "yunus", chip: "لا إله إلا أنت سبحانك", long: true, text: "لَا إِلَهَ إِلَّا أَنْتَ سُبْحَانَكَ إِنِّي كُنْتُ مِنَ الظَّالِمِينَ" },
+    { id: "hayy", chip: "يا حي يا قيوم", long: true, text: "يَا حَيُّ يَا قَيُّومُ بِرَحْمَتِكَ أَسْتَغِيثُ" }
   ];  const TARGETS = [33, 100, 1000, 0]; // 0 = بدون هدف
   const KEY = "sebha-v2";
 
-  let state = { sel: 0, target: 33, counts: {}, vib: true, theme: "gold" };
+  let state = { sel: 0, target: 33, counts: {}, vib: true, touchSound: true, theme: "gold" };
   try { Object.assign(state, JSON.parse(localStorage.getItem(KEY)) || {}); } catch (e) {}
   if (!state.counts) state.counts = {};
-  const DEF = { rem: [], maghrib: "18:00", quiet: { on: false, from: "22:00", to: "06:00" }, dailyGoal: 0, day: null, sound: false, lastCheck: 0, fired: {} };
+  const DEF = { touchSound: true, rem: [], maghrib: "18:00", quiet: { on: false, from: "22:00", to: "06:00" }, dailyGoal: 0, day: null, sound: false, lastCheck: 0, fired: {} };
   for (const k in DEF) if (state[k] === undefined) state[k] = DEF[k];
 
   const $ = (id) => document.getElementById(id);
@@ -457,13 +461,38 @@
     $("rounds").textContent = fmt(t ? Math.floor(c / t) : 0);
     $("total").textContent = fmt(Object.values(state.counts).reduce((a, b) => a + b, 0));
     $("vib").setAttribute("aria-pressed", state.vib);
+    $("touchSound").setAttribute("aria-pressed", state.touchSound);
+    $("touchSound").textContent = state.touchSound ? "🔉 صوت اللمس: يعمل" : "🔇 صوت اللمس: متوقف";
     $("undo").disabled = !lastTap;
     renderDaily();
   }
 
   function buzz(p) { if (state.vib && navigator.vibrate) navigator.vibrate(p); }
 
+  let touchAudio = null;
+  function playTouchTick() {
+    if (!state.touchSound) return;
+    try {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return;
+      if (!touchAudio) touchAudio = new Ctx();
+      if (touchAudio.state === "suspended") touchAudio.resume();
+      const now = touchAudio.currentTime;
+      const osc = touchAudio.createOscillator();
+      const gain = touchAudio.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(1250, now);
+      osc.frequency.exponentialRampToValueAtTime(780, now + 0.028);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.exponentialRampToValueAtTime(0.035, now + 0.004);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.045);
+      osc.connect(gain); gain.connect(touchAudio.destination);
+      osc.start(now); osc.stop(now + 0.05);
+    } catch (e) {}
+  }
+
   function tap() {
+    playTouchTick();
     const z = cur();
     state.counts[z.id] = countOf(z.id) + 1;
     bumpDaily(z.id, 1);
@@ -510,6 +539,7 @@
     state.counts = {}; lastTap = null; $("msg").textContent = ""; save(); render();
   });
   $("vib").onclick = () => { state.vib = !state.vib; save(); render(); };
+  $("touchSound").onclick = () => { state.touchSound = !state.touchSound; save(); render(); if (state.touchSound) playTouchTick(); };
 
 
   // ===== اليوميات والهدف اليومي =====
@@ -582,9 +612,11 @@
   function tick() {
     const now = new Date(), k = dkey(now) + " " + hm(now); let fired = false;
     state.rem.forEach(r => {
-      if (r.on && r.days.includes(now.getDay()) && isDue(r, now) && state.fired[r.id] !== k) {
+      const dayAllowed = r.when === "once" ? r.date === dkey(now) : r.days.includes(now.getDay());
+      if (r.on && dayAllowed && isDue(r, now) && state.fired[r.id] !== k) {
         state.fired[r.id] = k; fired = true;
         if (!inQuiet(now)) notify(bodyOf(r), r.id);
+        if (r.when === "once") r.on = false;
       }
     });
     state.lastCheck = Date.now(); if (fired) save();
@@ -592,10 +624,11 @@
   function missed() {
     const now = new Date(), last = state.lastCheck, lost = [];
     if (last) state.rem.forEach(r => {
-      if (!r.on || r.when === "every" || !r.days.includes(now.getDay())) return;
+      if (!r.on || r.when === "every") return;
+      if (r.when === "once" ? r.date !== dkey(now) : !r.days.includes(now.getDay())) return;
       const [h, m] = remTime(r).split(":"), at = new Date(now.getFullYear(), now.getMonth(), now.getDate(), +h, +m);
       const k = dkey(at) + " " + hm(at);
-      if (at.getTime() > last && at <= now && state.fired[r.id] !== k) { state.fired[r.id] = k; if (!inQuiet(at)) lost.push(remTime(r) + " (" + bodyOf(r) + ")"); }
+      if (at.getTime() > last && at <= now && state.fired[r.id] !== k) { state.fired[r.id] = k; if (!inQuiet(at)) lost.push(remTime(r) + " (" + bodyOf(r) + ")"); if (r.when === "once") r.on = false; }
     });
     if (lost.length) toast("فاتك اليوم: " + lost.slice(0, 3).join("، ") + " — لا بأس، ابدأ الآن 🌿", 9000);
     state.lastCheck = Date.now(); save();
@@ -617,7 +650,7 @@
     const L = $("remList"); L.innerHTML = state.rem.length ? "" : '<p class="hint">لا توجد تذكيرات بعد. أضف أول تذكير من الأسفل.</p>';
     state.rem.forEach(r => {
       const d = document.createElement("div"); d.className = "ritem" + (r.on ? "" : " off");
-      const days = r.days.length === 7 ? "يوميًا" : DAYS.filter(x => r.days.includes(x.d)).map(x => x.n).join("، ");
+      const days = r.when === "once" ? ("مرة واحدة · " + (r.date || "بدون تاريخ")) : (r.days.length === 7 ? "يوميًا" : DAYS.filter(x => r.days.includes(x.d)).map(x => x.n).join("، "));
       d.innerHTML = "<div><b>" + (r.when === "every" ? everyTxt(r.every || 60) : remTime(r)) + "</b>" + (r.when === "maghrib" ? " <small>(بعد المغرب)</small>" : r.when === "every" ? " <small>(من " + r.time + ")</small>" : "") + "<br><span>" + zname(r.zekr) + " · " + days + "</span></div>";
       const t = mk(r.on ? "مفعّل" : "موقوف", () => { r.on = !r.on; save(); renderRem(); }, "تشغيل أو إيقاف التذكير"); t.setAttribute("aria-pressed", r.on);
       d.append(t, mk("✎", () => editRem(r), "تعديل"), mk("✕", () => { state.rem = state.rem.filter(x => x !== r); save(); renderRem(); }, "حذف"));
@@ -633,29 +666,35 @@
     });
   }
   function editRem(r) {
-    editId = r.id; $("rWhen").value = r.when; $("rTime").value = r.time; $("rEvery").value = String(r.every || 60); syncWhen();
+    editId = r.id; $("rWhen").value = r.when; $("rTime").value = r.time; $("rDate").value = r.date || ""; $("rEvery").value = String(r.every || 60); syncWhen();
     $("rZekr").value = r.zekr; selDays = r.days.slice(); renderDays(); $("rAdd").textContent = "حفظ التعديل"; $("rWhen").scrollIntoView({ block: "center" });
   }
   $("rZekr").innerHTML = '<option value="any">ذكر عام</option>' + AZKAR.map(z => '<option value="' + z.id + '">' + z.chip + "</option>").join("");
   function syncWhen() {
     const w = $("rWhen").value;
-    $("rTimeRow").hidden = w === "maghrib"; $("rEveryRow").hidden = w !== "every";
+    $("rTimeRow").hidden = w === "maghrib";
+    $("rEveryRow").hidden = w !== "every";
+    $("rDateRow").hidden = w !== "once";
+    $("rDays").hidden = w === "once";
     $("rTimeTxt").textContent = w === "every" ? "تبدأ من الساعة" : "الساعة";
   }
   $("rWhen").onchange = syncWhen;
   const everyTxt = (m) => m === 60 ? "كل ساعة" : m === 120 ? "كل ساعتين" : m === 180 ? "كل 3 ساعات" : "كل " + m + " دقيقة";
   function isDue(r, now) {
-    if (r.when === "every") { const n = now.getHours() * 60 + now.getMinutes(), e = r.every || 60; return ((n - toMin(r.time)) % e + e) % e === 0; }
+    if (r.when === "every") { const n = now.getHours() * 60 + now.getMinutes(), e = r.every || 60; return n >= toMin(r.time) && ((n - toMin(r.time)) % e + e) % e === 0; }
     return remTime(r) === hm(now);
   }
   $("rAdd").onclick = () => {
-    if (!selDays.length) { toast("اختر يومًا واحدًا على الأقل"); return; }
-    const r = { id: editId || "r" + Date.now(), when: $("rWhen").value, time: $("rTime").value || "08:00", zekr: $("rZekr").value, every: +$("rEvery").value || 60, days: selDays.slice(), on: true };
+    const when = $("rWhen").value;
+    if (when !== "once" && !selDays.length) { toast("اختر يومًا واحدًا على الأقل"); return; }
+    if (when === "once" && !$("rDate").value) { toast("حدد تاريخ التذكير"); return; }
+    const r = { id: editId || "r" + Date.now(), when, date: $("rDate").value || "", time: $("rTime").value || "08:00", zekr: $("rZekr").value, every: +$("rEvery").value || 60, days: selDays.slice(), on: true };
     const i = state.rem.findIndex(x => x.id === r.id);
     if (i >= 0) { r.on = state.rem[i].on; state.rem[i] = r; } else state.rem.push(r);
     editId = null; $("rAdd").textContent = "إضافة التذكير"; save(); renderRem(); toast("تم حفظ التذكير ✓");
     if ("Notification" in window && window.isSecureContext && Notification.permission === "default") toast("فعّل الإشعارات من أعلى القسم ليصلك التنبيه", 6000);
   };
+  $("rDate").min = dkey(new Date());
   $("maghrib").value = state.maghrib; $("maghrib").onchange = () => { state.maghrib = $("maghrib").value || "18:00"; save(); renderRem(); };
   const qs = () => { $("qOn").setAttribute("aria-pressed", state.quiet.on); $("qFrom").value = state.quiet.from; $("qTo").value = state.quiet.to; };
   $("qOn").onclick = () => { state.quiet.on = !state.quiet.on; save(); qs(); };
